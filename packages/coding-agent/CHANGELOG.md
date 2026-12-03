@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Added
+
+- Added the `/todos` command, which lists TODO, FIXME, HACK and XXX markers in the project, grouped by file, without leaving the terminal. It respects `.gitignore`
+
 ## [1.8.0] - 2026-12-03
 
 ### New Features
