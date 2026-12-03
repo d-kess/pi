@@ -131,6 +131,7 @@ import {
 import type { FullscreenExitOutput, TuiMode } from "../../core/settings-manager.ts";
 import { BUILTIN_SLASH_COMMANDS } from "../../core/slash-commands.ts";
 import { getSourcePackageKey, type SourceInfo } from "../../core/source-info.ts";
+import { scanTodos, TODO_SCAN_LIMIT } from "../../core/todo-scanner.ts";
 import { withBuiltInRenderers } from "../../core/tools/renderers/index.ts";
 import type { TruncationResult } from "../../core/tools/truncate.ts";
 import { hasTrustRequiringProjectResources, ProjectTrustStore } from "../../core/trust-manager.ts";
@@ -3505,6 +3506,11 @@ export class InteractiveMode {
 			if (text === "/hotkeys") {
 				this.handleHotkeysCommand();
 				this.editor.setText("");
+				return;
+			}
+			if (text === "/todos") {
+				this.editor.setText("");
+				await this.handleTodosCommand();
 				return;
 			}
 			if (text === "/fork") {
@@ -7127,6 +7133,37 @@ export class InteractiveMode {
 		this.chatContainer.addChild(new Spacer(1));
 		this.chatContainer.addChild(this.createChangelogMarkdown(changelogMarkdown, 1, 1));
 		this.chatContainer.addChild(new DynamicBorder());
+		this.ui.requestRender();
+	}
+
+	private async handleTodosCommand(): Promise<void> {
+		const result = await scanTodos(this.sessionManager.getCwd());
+		if (result.kind === "error") {
+			this.showError(`Failed to scan for TODO markers: ${result.message}`);
+			return;
+		}
+
+		this.chatContainer.addChild(new Spacer(1));
+		if (result.kind === "empty") {
+			this.chatContainer.addChild(
+				new ThemedText(() => theme.fg("dim", "No TODO, FIXME, HACK or XXX markers found."), 1, 0),
+			);
+			this.ui.requestRender();
+			return;
+		}
+
+		const { matches, limitReached } = result;
+		const renderTodos = (): string => {
+			let info = theme.bold(`TODO markers (${matches.length}${limitReached ? "+" : ""})`);
+			for (const match of matches) {
+				info += `\n${theme.fg("accent", `${match.file}:${match.line}`)} ${match.text}`;
+			}
+			if (limitReached) {
+				info += `\n${theme.fg("dim", `Showing the first ${TODO_SCAN_LIMIT} matches.`)}`;
+			}
+			return info;
+		};
+		this.chatContainer.addChild(new ThemedText(renderTodos, 1, 0));
 		this.ui.requestRender();
 	}
 
