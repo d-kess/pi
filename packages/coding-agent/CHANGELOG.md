@@ -4,7 +4,7 @@
 
 ### Added
 
-- Added the `/todos` slash command, which lists the `TODO` and `FIXME` comments under the working directory, grouped by file with line numbers. It respects `.gitignore` and reports when none are found
+- Added the `/todos` slash command, which lists the `TODO` and `FIXME` comments under the working directory, grouped by file with line numbers. It respects `.gitignore`, skips `node_modules` and `dist`, and reports when none are found
 
 ## [1.8.0] - 2026-12-03
 

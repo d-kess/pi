@@ -81,7 +81,8 @@ function runRipgrep(
 			return;
 		}
 		// --no-config: results must not depend on ambient user config. --no-require-git applies .gitignore
-		// outside a git repository too. --hidden finds dotfiles; .git itself is excluded.
+		// outside a git repository too. --hidden finds dotfiles; .git itself is excluded. node_modules and
+		// dist are skipped even when not gitignored, since they hold dependency and build output.
 		const args = [
 			"--no-config",
 			"--json",
@@ -91,6 +92,10 @@ function runRipgrep(
 			"--no-require-git",
 			"--glob",
 			"!.git",
+			"--glob",
+			"!node_modules",
+			"--glob",
+			"!dist",
 			"-e",
 			TODO_PATTERN,
 			"--",

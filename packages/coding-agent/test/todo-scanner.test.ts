@@ -79,6 +79,16 @@ describe.skipIf(!hasRipgrep)("scanTodos", () => {
 		expect(result).toMatchObject({ kind: "found", total: 1, files: [{ path: ".github/ci.yml" }] });
 	});
 
+	it("skips node_modules and dist without a .gitignore", async () => {
+		write("node_modules/pkg/index.js", "// TODO dependency\n");
+		write("packages/a/dist/out.js", "// TODO build output\n");
+		write("src/main.ts", "// TODO real\n");
+
+		const result = await scanTodos(cwd);
+
+		expect(result).toMatchObject({ kind: "found", total: 1, files: [{ path: "src/main.ts" }] });
+	});
+
 	it("returns none for an empty directory", async () => {
 		expect(await scanTodos(cwd)).toEqual({ kind: "none" });
 	});
