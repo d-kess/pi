@@ -7128,7 +7128,9 @@ export class InteractiveMode {
 		const renderTodos = (): string => {
 			if (matches.length === 0) return theme.fg("dim", "No TODO or FIXME markers found.");
 			const count = limitReached ? `${matches.length}+` : String(matches.length);
-			const rows = matches.map((match) => `${theme.fg("accent", `${match.file}:${match.line}`)} ${match.text.trim()}`);
+			const rows = matches.map(
+				(match) => `${theme.fg("accent", `${match.file}:${match.line}`)} ${match.text.trim()}`,
+			);
 			const notice = limitReached ? `\n${theme.fg("dim", `Showing the first ${matches.length} markers.`)}` : "";
 			return `${theme.bold(`TODOs (${count})`)}\n\n${rows.join("\n")}${notice}`;
 		};

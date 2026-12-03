@@ -61,7 +61,9 @@ describe.skipIf(!hasRipgrep)("scanTodos", () => {
 
 		const result = await scanTodos(cwd);
 
-		expect(result.matches).toEqual([{ file: "a.ts", line: 1, text: "// TODO: see https://example.com:8080/path: now" }]);
+		expect(result.matches).toEqual([
+			{ file: "a.ts", line: 1, text: "// TODO: see https://example.com:8080/path: now" },
+		]);
 	});
 
 	it("returns no matches when the workspace has no markers", async () => {
