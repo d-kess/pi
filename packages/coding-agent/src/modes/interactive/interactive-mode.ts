@@ -131,6 +131,7 @@ import {
 import type { FullscreenExitOutput, TuiMode } from "../../core/settings-manager.ts";
 import { BUILTIN_SLASH_COMMANDS } from "../../core/slash-commands.ts";
 import { getSourcePackageKey, type SourceInfo } from "../../core/source-info.ts";
+import { groupTodosByFile, scanTodos } from "../../core/todo-scanner.ts";
 import { withBuiltInRenderers } from "../../core/tools/renderers/index.ts";
 import type { TruncationResult } from "../../core/tools/truncate.ts";
 import { hasTrustRequiringProjectResources, ProjectTrustStore } from "../../core/trust-manager.ts";
@@ -3505,6 +3506,11 @@ export class InteractiveMode {
 			if (text === "/hotkeys") {
 				this.handleHotkeysCommand();
 				this.editor.setText("");
+				return;
+			}
+			if (text === "/todos") {
+				this.editor.setText("");
+				await this.handleTodosCommand();
 				return;
 			}
 			if (text === "/fork") {
@@ -7127,6 +7133,39 @@ export class InteractiveMode {
 		this.chatContainer.addChild(new Spacer(1));
 		this.chatContainer.addChild(this.createChangelogMarkdown(changelogMarkdown, 1, 1));
 		this.chatContainer.addChild(new DynamicBorder());
+		this.ui.requestRender();
+	}
+
+	private async handleTodosCommand(): Promise<void> {
+		let result: Awaited<ReturnType<typeof scanTodos>>;
+		try {
+			result = await scanTodos(this.sessionManager.getCwd());
+		} catch (error) {
+			this.showError(`Failed to scan for TODOs: ${error instanceof Error ? error.message : String(error)}`);
+			return;
+		}
+		if (result.items.length === 0) {
+			this.showStatus("No TODO, FIXME, XXX or HACK markers found");
+			return;
+		}
+
+		const groups = groupTodosByFile(result.items);
+		const renderTodos = (): string => {
+			const total = `${result.items.length} ${result.items.length === 1 ? "marker" : "markers"}`;
+			const files = `${groups.length} ${groups.length === 1 ? "file" : "files"}`;
+			let output = theme.bold(theme.fg("accent", `Outstanding TODOs: ${total} in ${files}`));
+			for (const group of groups) {
+				output += `\n\n${theme.bold(group.file)}`;
+				for (const item of group.items) {
+					output += `\n  ${theme.fg("dim", `${item.line}:`)} ${theme.fg("warning", item.marker)} ${item.text}`;
+				}
+			}
+			if (result.notice) output += `\n\n${theme.fg("dim", `[${result.notice}]`)}`;
+			return output;
+		};
+
+		this.chatContainer.addChild(new Spacer(1));
+		this.chatContainer.addChild(new ThemedText(renderTodos, 1, 0));
 		this.ui.requestRender();
 	}
 

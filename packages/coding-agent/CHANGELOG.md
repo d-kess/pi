@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Added
+
+- Added the `/todos` command, which lists `TODO`, `FIXME`, `XXX` and `HACK` markers in the working directory as `file:line` entries grouped by file. It uses ripgrep through the grep tool, so `.gitignore` is respected
+
 ## [1.8.0] - 2026-12-03
 
 ### New Features
