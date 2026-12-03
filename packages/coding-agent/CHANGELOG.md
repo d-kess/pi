@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Added
+
+- Added the `/todos` slash command, which lists `TODO`, `FIXME`, `HACK` and `XXX` markers in the session working directory as `file:line` entries, skipping files ignored by `.gitignore`
+
 ## [1.8.0] - 2026-12-03
 
 ### New Features
