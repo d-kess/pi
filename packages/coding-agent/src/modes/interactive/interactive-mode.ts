@@ -131,6 +131,7 @@ import {
 import type { FullscreenExitOutput, TuiMode } from "../../core/settings-manager.ts";
 import { BUILTIN_SLASH_COMMANDS } from "../../core/slash-commands.ts";
 import { getSourcePackageKey, type SourceInfo } from "../../core/source-info.ts";
+import { scanTodos, type TodoScanResult } from "../../core/todo-scanner.ts";
 import { withBuiltInRenderers } from "../../core/tools/renderers/index.ts";
 import type { TruncationResult } from "../../core/tools/truncate.ts";
 import { hasTrustRequiringProjectResources, ProjectTrustStore } from "../../core/trust-manager.ts";
@@ -3505,6 +3506,11 @@ export class InteractiveMode {
 			if (text === "/hotkeys") {
 				this.handleHotkeysCommand();
 				this.editor.setText("");
+				return;
+			}
+			if (text === "/todos") {
+				this.editor.setText("");
+				await this.handleTodosCommand();
 				return;
 			}
 			if (text === "/fork") {
@@ -7107,6 +7113,43 @@ export class InteractiveMode {
 		this.chatContainer.addChild(new Spacer(1));
 		this.chatContainer.addChild(new ThemedText(renderInfo, 1, 0));
 		this.ui.requestRender();
+	}
+
+	private async handleTodosCommand(): Promise<void> {
+		let result: TodoScanResult;
+		try {
+			result = await scanTodos(this.sessionManager.getCwd());
+		} catch (error) {
+			this.showError(`Failed to scan for TODOs: ${error instanceof Error ? error.message : String(error)}`);
+			return;
+		}
+		switch (result.kind) {
+			case "unavailable":
+				this.showWarning(`Cannot scan for TODOs: ${result.message}`);
+				return;
+			case "none":
+				this.showStatus("No TODO or FIXME comments found");
+				return;
+			case "found": {
+				const { files, total, limited } = result;
+				const renderTodos = (): string => {
+					const countText = limited ? `first ${total}` : String(total);
+					let output = `${theme.bold(theme.fg("accent", "TODOs"))} ${theme.fg("dim", `(${countText} in ${files.length} ${files.length === 1 ? "file" : "files"})`)}`;
+					for (const file of files) {
+						output += `\n\n${theme.fg("accent", file.path)}`;
+						for (const item of file.items) {
+							output += `\n  ${theme.fg("dim", `${item.line}:`)} ${theme.fg(item.kind === "FIXME" ? "warning" : "text", item.text)}`;
+						}
+					}
+					if (limited) output += `\n\n${theme.fg("dim", "More matches exist; narrow the search with grep.")}`;
+					return output;
+				};
+				this.chatContainer.addChild(new Spacer(1));
+				this.chatContainer.addChild(new ThemedText(renderTodos, 1, 0));
+				this.ui.requestRender();
+				return;
+			}
+		}
 	}
 
 	private handleChangelogCommand(): void {
