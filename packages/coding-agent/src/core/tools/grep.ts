@@ -68,7 +68,7 @@ const defaultGrepOperations: GrepOperations = {
 };
 
 /** Decode a ripgrep JSON text field (path or line). Non-UTF-8 data arrives base64-encoded in `bytes`. */
-function decodeRgText(data: { text?: string; bytes?: string } | undefined): string {
+export function decodeRgText(data: { text?: string; bytes?: string } | undefined): string {
 	if (typeof data?.text === "string") return data.text;
 	if (typeof data?.bytes === "string") return Buffer.from(data.bytes, "base64").toString("utf-8");
 	return "";
