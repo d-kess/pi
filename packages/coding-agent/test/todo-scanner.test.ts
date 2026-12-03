@@ -25,9 +25,13 @@ describe("scanTodos", () => {
 		it("finds TODO, FIXME, HACK and XXX with file, line, tag and text", async () => {
 			write(
 				"src/a.ts",
-				["const a = 1;", "// TODO: handle empty input", "// FIXME race on reload", "// HACK: skip the cache", "// XXX revisit"].join(
-					"\n",
-				),
+				[
+					"const a = 1;",
+					"// TODO: handle empty input",
+					"// FIXME race on reload",
+					"// HACK: skip the cache",
+					"// XXX revisit",
+				].join("\n"),
 			);
 
 			const result = await scanTodos(dir);
