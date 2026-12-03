@@ -131,6 +131,7 @@ import {
 import type { FullscreenExitOutput, TuiMode } from "../../core/settings-manager.ts";
 import { BUILTIN_SLASH_COMMANDS } from "../../core/slash-commands.ts";
 import { getSourcePackageKey, type SourceInfo } from "../../core/source-info.ts";
+import { scanTodos, type TodoScanResult } from "../../core/todo-scanner.ts";
 import { withBuiltInRenderers } from "../../core/tools/renderers/index.ts";
 import type { TruncationResult } from "../../core/tools/truncate.ts";
 import { hasTrustRequiringProjectResources, ProjectTrustStore } from "../../core/trust-manager.ts";
@@ -3500,6 +3501,11 @@ export class InteractiveMode {
 			if (text === "/changelog") {
 				this.handleChangelogCommand();
 				this.editor.setText("");
+				return;
+			}
+			if (text === "/todos") {
+				this.editor.setText("");
+				await this.handleTodosCommand();
 				return;
 			}
 			if (text === "/hotkeys") {
@@ -7106,6 +7112,31 @@ export class InteractiveMode {
 
 		this.chatContainer.addChild(new Spacer(1));
 		this.chatContainer.addChild(new ThemedText(renderInfo, 1, 0));
+		this.ui.requestRender();
+	}
+
+	private async handleTodosCommand(): Promise<void> {
+		let result: TodoScanResult;
+		try {
+			result = await scanTodos(this.sessionManager.getCwd());
+		} catch (error) {
+			this.showError(`Failed to scan for TODOs: ${error instanceof Error ? error.message : String(error)}`);
+			return;
+		}
+
+		const { matches, limitReached } = result;
+		const renderTodos = (): string => {
+			if (matches.length === 0) return theme.fg("dim", "No TODO or FIXME markers found.");
+			const count = limitReached ? `${matches.length}+` : String(matches.length);
+			const rows = matches.map(
+				(match) => `${theme.fg("accent", `${match.file}:${match.line}`)} ${match.text.trim()}`,
+			);
+			const notice = limitReached ? `\n${theme.fg("dim", `Showing the first ${matches.length} markers.`)}` : "";
+			return `${theme.bold(`TODOs (${count})`)}\n\n${rows.join("\n")}${notice}`;
+		};
+
+		this.chatContainer.addChild(new Spacer(1));
+		this.chatContainer.addChild(new ThemedText(renderTodos, 1, 0));
 		this.ui.requestRender();
 	}
 
