@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Added
+
+- Added the `/todos` slash command, which lists the TODO and FIXME markers in the workspace as `file:line` plus the line's text. It respects `.gitignore` and skips `.git` and `node_modules`.
+
 ## [1.8.0] - 2026-12-03
 
 ### New Features
